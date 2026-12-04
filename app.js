@@ -32,6 +32,23 @@ function pieceImg(it, cls) {
   return src ? '<div class="' + cls + '"><img src="' + src + '" alt="' + esc(TYPES[it.type].n) + '"></div>'
     : '<div class="' + cls + '" style="background:' + bg + '"></div>';
 }
+// Flat lay: prendas acomodadas como sobre una cama (arriba, abajo, zapatos; capa y accesorio al lado).
+function flatLay(o, oi, canSwap) {
+  const slot = { arriba: 'a', abajo: 'b', zapatos: 'z', capa: 'c', accesorio: 'x' };
+  const hasCapa = o.pieces.some((it) => TYPES[it.type].cat === 'capa');
+  const side = o.pieces.some((it) => ['capa', 'accesorio'].includes(TYPES[it.type].cat));
+  const cells = o.pieces.map((it, k) => {
+    const cat = TYPES[it.type].cat;
+    let area = slot[cat] || 'x';
+    if (cat === 'accesorio' && !hasCapa) area = 'c';
+    const src = PH[it.id];
+    const inner = src ? '<img src="' + src + '" alt="' + esc(TYPES[it.type].n) + '">'
+      : '<div class="lay-ph" style="background:' + (COLORS[it.color] ? COLORS[it.color].hex : '#555') + '"><span>' + esc(TYPES[it.type].n) + '</span></div>';
+    return '<div class="lay-it lay-' + cat + '" style="grid-area:' + area + '">' + inner +
+      (canSwap ? '<button class="swap" data-a="swap" data-o="' + oi + '" data-k="' + k + '" aria-label="Cambiar ' + esc(TYPES[it.type].n) + '">' + ICON.swap + '</button>' : '') + '</div>';
+  }).join('');
+  return '<div class="lay' + (side ? '' : ' solo') + '">' + cells + '</div>';
+}
 function itemLabel(it) {
   const c = COLORS[it.color] ? COLORS[it.color].n.toLowerCase() : '';
   return TYPES[it.type].n + ' · ' + c + (it.fit && it.fit !== 'unico' ? ' · ' + FITS[it.fit].n.toLowerCase() : '');
@@ -108,10 +125,9 @@ function vToday() {
       body = '<div class="col g10">' + res.outfits.map((o, i) =>
         '<div class="outfit' + (S.sel === i ? ' on' : '') + '" data-a="pick" data-k="' + i + '">' +
         '<div class="row"><span class="b">Opción ' + (i + 1) + ' · ' + esc(o.name) + '</span><span class="acc xs">Tu estilo ' + Engine.pct(o.match) + '</span></div>' +
-        '<div class="pieces" style="grid-template-columns:repeat(' + Math.max(4, o.pieces.length) + ',minmax(0,1fr))">' + o.pieces.map((it, k) =>
-          '<div class="piece">' + pieceImg(it, 'ph') + '<span class="xs muted">' + esc(itemLabel(it)) + '</span>' +
-          (S.sel === i && !chosen ? '<button class="swap" data-a="swap" data-o="' + i + '" data-k="' + k + '" aria-label="Cambiar ' + esc(TYPES[it.type].n) + '">' + ICON.swap + '</button>' : '') + '</div>').join('') +
-        '</div></div>').join('') + '</div>';
+        flatLay(o, i, S.sel === i && !chosen) +
+        '<div class="xs muted">' + o.pieces.map((it) => esc(TYPES[it.type].n + ' ' + (COLORS[it.color] ? COLORS[it.color].n.toLowerCase() : ''))).join(' · ') + '</div>' +
+        '</div>').join('') + '</div>';
       if (res.outfits.length < 3) body += '<div class="muted xs">Sube más prendas para tener 3 opciones distintas.</div>';
       body += chosen && chosen.occ === occ
         ? '<div class="card ok">Hoy te pones la opción guardada ✓ <button class="link" data-a="unchoose">Cambiar</button></div>'

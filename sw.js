@@ -1,4 +1,4 @@
-const CACHE = 'outfit-v1';
+﻿const CACHE = 'outfit-v2';
 const FILES = ['./', './index.html', './styles.css', './manifest.webmanifest',
   './data.js', './store.js', './engine.js', './photo.js', './context.js', './app.js', './actions.js',
   './icon.svg', './icon-180.png', './icon-192.png', './icon-512.png'];
