@@ -11,6 +11,7 @@ const Store = {
     d.items = d.items || [];                    // prendas
     d.history = d.history || {};                // 'AAAA-MM-DD': { occ, ids:[] }
     d.settings = Object.assign({ clientId: '', keywords: DEFAULT_KEYWORDS, lat: 4.711, lon: -74.072, city: 'Bogotá', weekly: {} }, d.settings || {});
+    d.settings.keywords = Object.assign({}, DEFAULT_KEYWORDS, d.settings.keywords); // ocasiones nuevas
     return d;
   },
   save() {

@@ -1,4 +1,5 @@
-﻿const CACHE = 'outfit-v2';
+﻿const CACHE = 'outfit-v3';
+const PREFIX = 'outfit-v'; // solo borra cachés de esta app (el dominio lo comparten Gym y Outfit mujer)
 const FILES = ['./', './index.html', './styles.css', './manifest.webmanifest',
   './data.js', './store.js', './engine.js', './photo.js', './context.js', './app.js', './actions.js',
   './icon.svg', './icon-180.png', './icon-192.png', './icon-512.png'];
@@ -7,7 +8,7 @@ self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', (e) => {
-  e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k.startsWith(PREFIX) && k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
 });
 // Solo archivos propios: red primero (así llegan las actualizaciones), caché si no hay internet.
 // Clima, Google y fuentes van directo a la red.

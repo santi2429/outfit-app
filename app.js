@@ -41,6 +41,7 @@ function flatLay(o, oi, canSwap) {
     const cat = TYPES[it.type].cat;
     let area = slot[cat] || 'x';
     if (cat === 'accesorio' && !hasCapa) area = 'c';
+    if (cat === 'completo') area = '1 / 1 / 3 / 2'; // vestido: ocupa arriba + abajo
     const src = PH[it.id];
     const inner = src ? '<img src="' + src + '" alt="' + esc(TYPES[it.type].n) + '">'
       : '<div class="lay-ph" style="background:' + (COLORS[it.color] ? COLORS[it.color].hex : '#555') + '"><span>' + esc(TYPES[it.type].n) + '</span></div>';

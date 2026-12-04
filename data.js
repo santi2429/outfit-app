@@ -49,8 +49,13 @@ const TYPES = {
   cardigan: { n: 'Cardigan', cat: 'capa', f: 2, w: 1 }, deportiva: { n: 'Chaqueta deportiva', cat: 'capa', f: 0, w: 1 },
   reloj: { n: 'Reloj', cat: 'accesorio', f: 2 }, cinturon: { n: 'Cinturón', cat: 'accesorio', f: 2 },
   gorra: { n: 'Gorra', cat: 'accesorio', f: 0 }, cadena: { n: 'Cadena', cat: 'accesorio', f: 0 },
-  gafas: { n: 'Gafas de sol', cat: 'accesorio', f: 1 }
+  gafas: { n: 'Gafas de sol', cat: 'accesorio', f: 1 },
+  banio: { n: 'Pantaloneta de baño', cat: 'abajo', f: 0, swim: 1 }, chanclas: { n: 'Sandalias / chanclas', cat: 'zapatos', f: 0 }
 };
+// Afinidad de las prendas de vacaciones con cada estilo.
+Object.assign(STYLES.oldmoney.aff, { banio: .8, chanclas: .5 }); Object.assign(STYLES.minimal.aff, { banio: .7, chanclas: .6 });
+Object.assign(STYLES.street.aff, { banio: .7, chanclas: .8 }); Object.assign(STYLES.smart.aff, { banio: .6, chanclas: .4 });
+Object.assign(STYLES.sport.aff, { banio: .9, chanclas: .9 }); Object.assign(STYLES.vintage.aff, { banio: .7, chanclas: .5 });
 
 const CATS = { arriba: 'Arriba', abajo: 'Abajo', zapatos: 'Zapatos', capa: 'Capas', accesorio: 'Accesorios' };
 
@@ -82,15 +87,17 @@ const OCCASIONS = {
   universidad: { n: 'Universidad', min: 0, max: 1 },
   trabajo: { n: 'Trabajo', min: 1, max: 2 },
   salida: { n: 'Salida', min: 0, max: 2 },
-  evento: { n: 'Evento', min: 2, max: 3 }
+  evento: { n: 'Evento', min: 2, max: 3 },
+  vacaciones: { n: 'Vacaciones', min: 0, max: 1 }
 };
 // Si en un día hay varias, manda la más formal.
-const OCC_PRIORITY = ['evento', 'trabajo', 'salida', 'universidad'];
+const OCC_PRIORITY = ['evento', 'trabajo', 'vacaciones', 'salida', 'universidad'];
 
 const DEFAULT_KEYWORDS = {
   evento: ['boda', 'grado', 'graduacion', 'matrimonio', 'cumpleanos', 'evento', 'gala', 'misa', 'bautizo', 'ceremonia', 'entrevista', 'primera comunion', 'quince'],
   trabajo: ['trabajo', 'antoca', 'turno', 'reunion', 'oficina', 'saya', 'cliente'],
   salida: ['cena', 'plan', 'fiesta', 'salida', 'cine', 'bar', 'rumba', 'almuerzo', 'cita', 'amigos', 'concierto', 'parche'],
+  vacaciones: ['vacaciones', 'viaje', 'vuelo', 'playa', 'piscina', 'paseo', 'finca', 'hotel', 'crucero', 'mar'],
   universidad: ['clase', 'parcial', 'examen', 'universidad', 'u', 'tutoria', 'quiz', 'taller', 'laboratorio', 'exposicion', 'monitoria', 'parcial']
 };
 

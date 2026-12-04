@@ -81,7 +81,8 @@ const Engine = {
 
   usable(it, occ, temp) {
     const t = TYPES[it.type]; if (!t) return false;
-    if (it.occ && it.occ.length && !it.occ.includes(occ)) return false;
+    if (t.swim && occ !== 'vacaciones') return false; // ropa de baño solo en vacaciones
+    if (it.occ && it.occ.length && !it.occ.includes(occ) && !(occ === 'vacaciones' && t.f <= 1)) return false; // en vacaciones sirve toda la ropa casual
     if (temp != null) {
       if (temp >= 24 && (t.w || 0) >= 2) return false;
       if (temp <= 15 && it.type === 'short') return false;
@@ -93,26 +94,30 @@ const Engine = {
   generate(occ, temp, p, opts = {}, rain) {
     const items = Store.d.items;
     const day = opts.day || todayStr();
+    if (occ === 'vacaciones') { temp = null; rain = 0; } // de viaje, el clima de tu ciudad no aplica
     const by = (cat) => items.filter((i) => TYPES[i.type] && TYPES[i.type].cat === cat && this.usable(i, occ, temp));
     const rank = (arr, n) => arr.map((i) => ({ i, s: this.itemMatch(i, p) + this.formalityFit([i], occ) * 0.5 - this.recency(i) }))
       .sort((a, b) => b.s - a.s).slice(0, n).map((x) => x.i);
     const tops = rank(by('arriba'), 10), bottoms = rank(by('abajo'), 8), shoes = rank(by('zapatos'), 6);
     const layers = by('capa'), accs = by('accesorio');
+    const wholes = rank(by('completo'), 8); // vestidos, enterizos, vestidos de baño
     const missing = [];
-    if (!tops.length) missing.push('arriba');
-    if (!bottoms.length) missing.push('abajo');
+    if (!wholes.length && !tops.length) missing.push('arriba');
+    if (!wholes.length && !bottoms.length) missing.push('abajo');
     if (!shoes.length) missing.push('zapatos');
     if (missing.length) return { outfits: [], missing };
 
     const needLayer = occ === 'evento' || (temp != null && temp < 18) || rain >= 60;
+    const bases = [];
+    for (const t of tops) for (const b of bottoms) for (const s of shoes) bases.push([t, b, s]);
+    for (const w of wholes) for (const s of shoes) bases.push([w, s]);
     const combos = [];
-    for (const t of tops) for (const b of bottoms) for (const s of shoes) {
-      const base = [t, b, s];
+    for (const base of bases) {
       let best = { pieces: base, score: this.scoreCombo(base, occ, p, day) };
       // Capa: obligatoria si hace frío o es evento (si hay); opcional si suma.
       for (const l of layers) {
         if (temp != null && temp >= 24 && occ !== 'evento') continue;
-        const c = [t, b, s, l];
+        const c = [...base, l];
         const sc = this.scoreCombo(c, occ, p, day) + (needLayer ? 0.15 : 0);
         if (sc > best.score) best = { pieces: c, score: sc };
       }
@@ -141,22 +146,31 @@ const Engine = {
   scoreCombo(pieces, occ, p, day) {
     const m = pieces.reduce((s, i) => s + this.itemMatch(i, p), 0) / pieces.length;
     const h = this.harmony(pieces);
-    const fb = this.fitBalance(pieces[0], pieces[1], p);
+    const fb = TYPES[pieces[0].type].cat === 'completo' ? 1 : this.fitBalance(pieces[0], pieces[1], p);
     const fo = this.formalityFit(pieces, occ);
     const r = pieces.reduce((s, i) => s + this.recency(i), 0);
     const j = this.jitter(day + pieces.map((i) => i.id).join()) * 0.12;
-    return m * 1.2 + h * 0.8 + fb * 0.5 + fo * 0.9 - r + j;
+    // Playa: ropa de baño con sandalias, sin abrigo ni prendas formales.
+    let beach = 0;
+    if (pieces.some((i) => TYPES[i.type].swim)) pieces.forEach((i) => {
+      const t = TYPES[i.type];
+      if (t.cat === 'zapatos') beach += ['chanclas', 'sandalias'].includes(i.type) ? 0.3 : -0.4;
+      else if (!t.swim && t.cat !== 'accesorio' && ((t.w || 0) >= 1 || t.f >= 2)) beach -= 0.6;
+    });
+    return m * 1.2 + h * 0.8 + fb * 0.5 + fo * 0.9 - r + j + beach;
   },
 
   nameOutfit(pieces, occ) {
     const cols = pieces.map((i) => i.color);
     if (cols.every((c) => c === cols[0])) return 'Monocromo';
     const f = pieces.reduce((s, i) => s + TYPES[i.type].f, 0) / pieces.length;
+    if (pieces.some((i) => TYPES[i.type].swim)) return 'Playa';
+    if (pieces.some((i) => TYPES[i.type].cat === 'completo')) return f >= 2 ? 'Vestido elegante' : 'Vestido casual';
     if (pieces.some((i) => i.type === 'blazer')) return f >= 2 ? 'Formal clásico' : 'Blazer relajado';
     if (pieces.some((i) => i.type === 'sueter' || i.type === 'cardigan')) return 'Punto ' + (f >= 1.5 ? 'elegante' : 'relajado');
     if (f >= 2) return 'Elegante';
     if (f >= 1.2) return 'Smart casual';
-    return occ === 'salida' ? 'Noche relajada' : 'Casual limpio';
+    return occ === 'salida' ? 'Noche relajada' : occ === 'vacaciones' ? 'Relajado de viaje' : 'Casual limpio';
   },
 
   // Cambia una prenda por la siguiente mejor opción de su categoría.
@@ -197,6 +211,7 @@ const Engine = {
 
   suggestOcc(type) {
     const f = TYPES[type].f;
+    if (TYPES[type].swim) return ['vacaciones'];
     return Object.keys(OCCASIONS).filter((o) => f >= OCCASIONS[o].min && f <= OCCASIONS[o].max);
   }
 };
